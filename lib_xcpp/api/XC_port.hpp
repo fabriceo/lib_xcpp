@@ -21,8 +21,9 @@ public:
     //possibility to use XC::portmode or XCPort::portmode
     typedef XC::PortMode_t PortMode_t;
     //gives possibility to declare a port object without giving its address yet.
-    XCPort() : XCResourceID(0), tileID(XC::tileNull) { }
-
+    XCPort(XC::TileID_t t) : XCResourceID(0), tileID(t) { }
+    XCPort() : XCPort(XC::tileNull) { }
+    
     //defines a port with its adress using predefined XS1_PORT_xx
     XCPort(unsigned p) : XCResourceID(p), tileID(XC::tileNull) { }
         

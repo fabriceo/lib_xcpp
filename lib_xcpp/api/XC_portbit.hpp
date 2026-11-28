@@ -17,26 +17,28 @@ public:
 #else
 private:
 #endif
-    XCPort & port;    //by reference as multiple XCPortBits can share the same port information and use its unique shadow value
-    const unsigned bitMask;
+    XCPort * pport;
+    //XCPort & port;    //by reference as multiple XCPortBits can share the same port information and use its unique shadow value
+    unsigned bitMask;
     //const unsigned sizePort;
 public:
-    XCPortBit() : port(XCPortUndefined),bitMask(0) {}
-    XCPortBit(XCPort& p) : port(p), bitMask(1) { }
-    XCPortBit(XCPort& p, const unsigned bit) : port(p), bitMask(1UL<<bit) { }
-    XCPortBit(XCPortBit& pbit) : port(pbit.port), bitMask(pbit.bitMask) { }
+    XCPortBit() : pport(&XCPortUndefined),bitMask(0) {}
+    XCPortBit(XCPort& p) : pport(&p), bitMask(1) { }
+    XCPortBit(XCPort& p, const unsigned bit) : pport(&p), bitMask(1UL<<bit) { }
+    XCPortBit(XCPortBit& pbit) : pport(pbit.pport), bitMask(pbit.bitMask) { }
 
-    XCPortBit& set()  { port.setMask(bitMask); return *this; }
-    XCPortBit& clr()  { port.clrMask(bitMask); return *this; }
-    XCPortBit& flip() { port.outdXor(bitMask); return *this; }
+    void setPortBit(XCPort& p, const unsigned bit)  { pport = &p; bitMask = 1UL<<bit; }
+    XCPortBit& set()  { pport->setMask(bitMask); return *this; }
+    XCPortBit& clr()  { pport->clrMask(bitMask); return *this; }
+    XCPortBit& flip() { pport->outdXor(bitMask); return *this; }
     XCPortBit& set(const unsigned x) { if (x) set(); else clr(); return *this; }
-    unsigned in() const  { return (port.in() & bitMask) != 0; }
-    unsigned peek() { return (port.peek() & bitMask) != 0; }
+    unsigned in() const  { return (pport->in() & bitMask) != 0; }
+    unsigned peek() { return (pport->peek() & bitMask) != 0; }
     //returns the port (eventual) last out value, otherwise in())
-    unsigned getd() const { return (port.getd() & bitMask) != 0; }
+    unsigned getd() const { return (pport->getd() & bitMask) != 0; }
     unsigned getBitNum() const { return 31-XC::clz(bitMask); }
     unsigned getMask()   const { return bitMask; }
-    XCPort&  getPort()  { return port; }
+    XCPort&  getPort()  { return (XCPort&)*pport; }
     //default operator , using a pin name will return value stored in shadow memory
     operator unsigned () const { return getd(); }
     //XCPortBit& operator = (const XCPortBit&) = default;
@@ -45,13 +47,13 @@ public:
     XCPortBit& operator = (XCPortBit&&) noexcept = default;
     XCPortBit& operator = (unsigned rhs) { set(rhs); return *this; }
     unsigned waitPinEqual(const unsigned x)  {
-        if (port.oneBit()) return port.waitEqual(x ? 1 : 0);
+        if (pport->oneBit()) return pport->waitEqual(x ? 1 : 0);
         else {
             unsigned v = x ? getMask() : 0;
-            unsigned p = port.in();
+            unsigned p = pport->in();
             while (1) {
                 if ((p & getMask()) == v ) return v != 0;
-                p = port.waitNotEqual(p);
+                p = pport->waitNotEqual(p);
             }
         }
     }
