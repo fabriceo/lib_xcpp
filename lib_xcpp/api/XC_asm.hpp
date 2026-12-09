@@ -80,6 +80,14 @@ namespace XC {
         return res;
     }
 
+    inline void stw(const unsigned addr, const unsigned val) {
+        asm("stw %0, %1 [ 0 ]"::"r"(val),"r"(addr));
+    }
+    inline void ldw(const unsigned addr, unsigned &val) {
+        unsigned x;
+        asm("ldw %0, %1 [ 0 ]":"=r"(x):"r"(addr));
+        val = x;
+    }
 };
 
 //some 64bits related instructions
